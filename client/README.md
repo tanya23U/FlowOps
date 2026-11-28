@@ -1,32 +1,30 @@
-# React + TypeScript + Vite
+# FlowOps — Client Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Frontend web application for **FlowOps**, an intelligent SaaS workflow automation platform built with React, TypeScript, and Vite.
 
-Currently, two official plugins are available:
+## Key Features
+- **Landing & Authentication:** Responsive SaaS landing page with login and signup flows.
+- **Interactive Dashboard & Pipeline Builder:** Visual workflow creation and management workspace.
+- **Live Execution Simulator:** Real-time workflow execution tracking with a JSON payload inspection drawer.
+- **Analytics & Monitoring:** Interactive performance and execution metrics powered by Recharts.
+- **Team & Workspace Settings:** Team member management, role controls, and Dark/Light theme support.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Tech Stack
+- **Framework:** React 18 + TypeScript
+- **Build Tool:** Vite
+- **Charts & Visualization:** Recharts
+- **Styling:** Custom CSS with Dark/Light Theme Variables
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Local Setup
+1. Navigate to the client directory:
+   ```bash
+   cd client
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Start the development server:
+   ```bash
+   npm run dev
+   ```
