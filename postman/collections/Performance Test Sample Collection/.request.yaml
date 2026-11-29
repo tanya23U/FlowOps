@@ -1,0 +1,16 @@
+$kind: http-request
+name: ""
+url: http://localhost:5000/api/auth/register-test
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"name\": \"Tanishka\",\r
+
+    \    \"email\": \"tanishka.test@gmail.com\",\r
+
+    \    \"password\": \"FlowOpsTest123\"\r
+
+    }"
+order: 1000

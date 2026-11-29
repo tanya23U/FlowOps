@@ -28,36 +28,144 @@ export default function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState({
     name: "Tanya Upadhyay",
     email: "tanya@flowops.io",
   });
 
-  const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!email || !password) {
-      alert("Please enter email and password");
-      return;
+  const validatePasswordFrontend = (pwd: string): string | null => {
+    if (pwd.length < 6) {
+      return "Password must be at least 6 characters long.";
     }
-    const resolvedName = name.trim() || formatNameFromEmail(email.trim());
-    setCurrentUser({
-      name: resolvedName,
-      email: email.trim(),
-    });
-    setPage("dashboard");
+    if (!/[a-zA-Z]/.test(pwd)) {
+      return "Password must contain at least one letter (A-Z or a-z).";
+    }
+    if (!/[0-9]/.test(pwd)) {
+      return "Password must contain at least one digit (0-9).";
+    }
+    return null;
   };
 
-  const handleSignup = (e: React.FormEvent<HTMLFormElement>) => {
+  const validateEmailFrontend = (mail: string): boolean => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return emailRegex.test(mail.trim());
+  };
+
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!name || !email || !password) {
-      alert("Please fill all fields");
+    setAuthError(null);
+
+    if (!email.trim() || !password) {
+      const msg = "Please enter both email and password.";
+      setAuthError(msg);
+      alert(msg);
       return;
     }
-    setCurrentUser({
-      name: name.trim(),
-      email: email.trim(),
-    });
-    setPage("dashboard");
+
+    if (!validateEmailFrontend(email)) {
+      const msg = "Please enter a valid email address.";
+      setAuthError(msg);
+      alert(msg);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch("http://localhost:5000/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const errorMsg = data.message || "Invalid email or password.";
+        setAuthError(errorMsg);
+        alert(errorMsg);
+        return;
+      }
+
+      if (data.token) {
+        localStorage.setItem("flowops_token", data.token);
+      }
+      setCurrentUser({
+        name: data.user?.name || formatNameFromEmail(email.trim()),
+        email: data.user?.email || email.trim(),
+      });
+      setAuthError(null);
+      setPage("dashboard");
+    } catch (err) {
+      console.error("Login failed:", err);
+      const connError = "Unable to connect to FlowOps backend. Ensure backend is running on http://localhost:5000";
+      setAuthError(connError);
+      alert(connError);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignup = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setAuthError(null);
+
+    if (!name.trim() || !email.trim() || !password) {
+      const msg = "Please fill all required fields.";
+      setAuthError(msg);
+      alert(msg);
+      return;
+    }
+
+    if (!validateEmailFrontend(email)) {
+      const msg = "Please provide a valid email address.";
+      setAuthError(msg);
+      alert(msg);
+      return;
+    }
+
+    const pwdError = validatePasswordFrontend(password);
+    if (pwdError) {
+      setAuthError(pwdError);
+      alert(pwdError);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch("http://localhost:5000/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          password,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const errorMsg = data.message || "Registration failed";
+        setAuthError(errorMsg);
+        alert(errorMsg);
+        return;
+      }
+
+      if (data.token) {
+        localStorage.setItem("flowops_token", data.token);
+      }
+      setCurrentUser({
+        name: data.user?.name || name.trim(),
+        email: data.user?.email || email.trim(),
+      });
+      setAuthError(null);
+      setPage("dashboard");
+    } catch (err) {
+      console.error("Signup failed:", err);
+      const connError = "Unable to connect to FlowOps backend. Ensure backend is running on http://localhost:5000";
+      setAuthError(connError);
+      alert(connError);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDemoOpen = () => {
@@ -69,6 +177,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    localStorage.removeItem("flowops_token");
     setEmail("");
     setPassword("");
     setName("");
@@ -101,10 +210,10 @@ export default function App() {
         <div className="nav-links">
           <a href="#features">Features</a>
           <a href="#how-it-works">How It Works</a>
-          <button className="nav-login" onClick={() => setPage("login")}>
+          <button className="nav-login" onClick={() => { setAuthError(null); setPage("login"); }}>
             Login
           </button>
-          <button className="nav-signup" onClick={() => setPage("signup")}>
+          <button className="nav-signup" onClick={() => { setAuthError(null); setPage("signup"); }}>
             Get Started <ArrowRight size={15} />
           </button>
         </div>
@@ -302,6 +411,24 @@ export default function App() {
               <p>Sign in to access your FlowOps workspace</p>
             </div>
 
+            {authError && (
+              <div
+                style={{
+                  padding: "10px 14px",
+                  marginBottom: "16px",
+                  borderRadius: "10px",
+                  backgroundColor: "rgba(239, 68, 68, 0.15)",
+                  border: "1px solid rgba(239, 68, 68, 0.35)",
+                  color: "#fca5a5",
+                  fontSize: "13px",
+                  lineHeight: "1.45",
+                  textAlign: "center",
+                }}
+              >
+                {authError}
+              </div>
+            )}
+
             <label>Email Address</label>
             <input
               type="email"
@@ -320,13 +447,15 @@ export default function App() {
               required
             />
 
-            <button type="submit" className="auth-submit">
-              Sign In to Workspace <ArrowRight size={16} />
+            <button type="submit" className="auth-submit" disabled={loading}>
+              {loading ? "Signing In..." : (
+                <>Sign In to Workspace <ArrowRight size={16} /></>
+              )}
             </button>
 
             <p className="switch-auth">
               Don't have an account?{" "}
-              <span onClick={() => setPage("signup")}>Create account</span>
+              <span onClick={() => { setAuthError(null); setPage("signup"); }}>Create account</span>
             </p>
             <button
               type="button"
@@ -349,6 +478,24 @@ export default function App() {
               <h1>Create Workspace</h1>
               <p>Start automating your team's repetitive tasks</p>
             </div>
+
+            {authError && (
+              <div
+                style={{
+                  padding: "10px 14px",
+                  marginBottom: "16px",
+                  borderRadius: "10px",
+                  backgroundColor: "rgba(239, 68, 68, 0.15)",
+                  border: "1px solid rgba(239, 68, 68, 0.35)",
+                  color: "#fca5a5",
+                  fontSize: "13px",
+                  lineHeight: "1.45",
+                  textAlign: "center",
+                }}
+              >
+                {authError}
+              </div>
+            )}
 
             <label>Full Name</label>
             <input
@@ -378,13 +525,15 @@ export default function App() {
               required
             />
 
-            <button type="submit" className="auth-submit">
-              Launch Free Workspace <ArrowRight size={16} />
+            <button type="submit" className="auth-submit" disabled={loading}>
+              {loading ? "Launching..." : (
+                <>Launch Free Workspace <ArrowRight size={16} /></>
+              )}
             </button>
 
             <p className="switch-auth">
               Already have an account?{" "}
-              <span onClick={() => setPage("login")}>Sign in</span>
+              <span onClick={() => { setAuthError(null); setPage("login"); }}>Sign in</span>
             </p>
             <button
               type="button"
